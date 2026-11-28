@@ -1,0 +1,62 @@
+<resources>
+    <!-- App -->
+    <string name="app_name">QuizArena</string>
+
+    <!-- Allgemein / Barrierefreiheit -->
+    <string name="back_button_cd">Zurück</string>
+    <string name="close_button_cd">Schließen</string>
+    <string name="logo_cd">QuizArena Logo</string>
+
+    <!-- Login Screen -->
+    <string name="login_email_placeholder">E-Mail</string>
+    <string name="login_email_icon_cd">E-Mail Icon</string>
+    <string name="login_password_placeholder">Passwort</string>
+    <string name="login_password_icon_cd">Passwort Icon</string>
+    <string name="login_password_hide_cd">Passwort verbergen</string>
+    <string name="login_password_show_cd">Passwort anzeigen</string>
+    <string name="login_forgot_password">Passwort vergessen</string>
+    <string name="login_submit">Anmelden</string>
+    <string name="login_register_prompt">Noch kein Konto?\nRegistrieren</string>
+
+    <!-- Create Account Screen -->
+    <string name="create_account_title">Neues Konto erstellen</string>
+    <string name="create_account_submit">Konto erstellen</string>
+
+    <!-- Home Screen -->
+    <string name="home_profile_icon_cd">Benutzerprofil</string>
+    <string name="home_create_duel">Duell erstellen</string>
+    <string name="home_join_duel">Duell beitreten</string>
+
+    <!-- Choose Category Screen -->
+    <string name="choose_category_title">Kategorie wählen</string>
+    <string name="choose_category_subtitle">Wähle eine Kategorie für das Quiz aus.</string>
+    <string name="choose_category_create_duel">Duell erstellen</string>
+
+    <!-- Duel Created Screen -->
+    <string name="duel_created_title">Duell erstellt</string>
+    <string name="duel_created_room_code_label">Raumcode</string>
+    <string name="duel_created_copy_code">Code kopieren</string>
+    <string name="duel_created_copy_code_cd">Code kopieren</string>
+    <string name="duel_created_waiting_opponent">Warte auf Gegner …</string>
+
+    <!-- Join Duel Screen -->
+    <string name="join_duel_title">Duell beitreten</string>
+    <string name="join_duel_subtitle">Gib den Raumcode ein, um beizutreten.</string>
+    <string name="join_duel_room_code_placeholder">Raumcode</string>
+    <string name="join_duel_submit">Beitreten</string>
+
+    <!-- Duel Screen -->
+    <string name="duel_title">Duell</string>
+    <string name="duel_question_progress">Frage %1$d von %2$d</string>
+    <string name="duel_submit_answer">Antwort bestätigen</string>
+
+    <!-- Duel Result Screen -->
+    <string name="duel_result_title">Duellergebnis</string>
+    <string name="duel_result_trophy_cd">Trophäenbild</string>
+    <string name="duel_result_score">%1$s hat gewonnen!</string>
+    <string name="duel_result_go_to_home">Zur Startseite</string>
+
+    <!-- Account Screen -->
+    <string name="account_title">Konto</string>
+    <string name="account_logout">Abmelden</string>
+</resources>
