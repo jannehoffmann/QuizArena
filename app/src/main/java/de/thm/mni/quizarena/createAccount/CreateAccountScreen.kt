@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -55,6 +56,7 @@ fun CreateAccountScreen(
     // viewModel: CreateAccountViewModel = CreateAccountViewModel()
 ) {
     // Ersetzen durch: by viewmodel.email.collectAsState() usw.
+    var userName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -66,7 +68,7 @@ fun CreateAccountScreen(
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        val (topBar, logo, emailField, passwordField, createAccountButton) = createRefs()
+        val (topBar, logo, emailField, userNameField, passwordField, createAccountButton) = createRefs()
 
         // Header mit Zurück-Button und Titel
         Row(
@@ -153,6 +155,43 @@ fun CreateAccountScreen(
                     width = Dimension.fillToConstraints
                 }
         )
+        //username
+        OutlinedTextField(
+            value = userName,
+            onValueChange = { userName = it },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.login_username_placeholder),
+                    color = PrimaryBlue,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = stringResource(R.string.login_username_icon_cd),
+                    tint = PrimaryBlue,
+                    modifier = Modifier.size(26.dp)
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = PrimaryBlue,
+                unfocusedBorderColor = PrimaryBlue,
+                focusedTextColor = PrimaryBlue,
+                unfocusedTextColor = PrimaryBlue
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .constrainAs(userNameField) {
+                    top.linkTo(emailField.bottom, margin = 16.dp)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                    width = Dimension.fillToConstraints
+                }
+        )
 
         // Passwort-Textfeld
         OutlinedTextField(
@@ -196,7 +235,7 @@ fun CreateAccountScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .constrainAs(passwordField) {
-                    top.linkTo(emailField.bottom, margin = 16.dp)
+                    top.linkTo(userNameField.bottom, margin = 16.dp)
                     start.linkTo(parent.start)
                     end.linkTo(parent.end)
                     width = Dimension.fillToConstraints
