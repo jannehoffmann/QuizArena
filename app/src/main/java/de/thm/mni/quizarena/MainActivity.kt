@@ -70,7 +70,7 @@ fun AppNavigation() {
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onCreateAccountClick = { _, _ ->
+                onAccountCreated = {
                     navController.navigate(Screen.Home.route)
                 }
             )
