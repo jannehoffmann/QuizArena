@@ -19,6 +19,8 @@
     <string name="login_forgot_password">Passwort vergessen</string>
     <string name="login_submit">Anmelden</string>
     <string name="login_register_prompt">Noch kein Konto?\nRegistrieren</string>
+    <string name="login_account_error">Email oder Passwort sind falsch</string>
+
 
     <!-- Create Account Screen -->
     <string name="create_account_title">Neues Konto erstellen</string>

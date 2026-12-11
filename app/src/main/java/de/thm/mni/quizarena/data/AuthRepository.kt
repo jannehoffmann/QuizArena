@@ -20,4 +20,8 @@ object AuthRepository {
             this.password = password
         }
     }
+
+    suspend fun logout(){
+        supabase.auth.signOut()
+    }
 }

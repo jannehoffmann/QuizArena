@@ -4,13 +4,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.thm.mni.quizarena.account.AccountScreen
 import de.thm.mni.quizarena.chooseCategory.ChooseCategoryScreen
 import de.thm.mni.quizarena.createAccount.CreateAccountScreen
+import de.thm.mni.quizarena.data.supabase
 import de.thm.mni.quizarena.duel.DuelScreen
 import de.thm.mni.quizarena.duelCreated.DuelCreatedScreen
 import de.thm.mni.quizarena.duelResult.DuelResultScreen
@@ -18,6 +27,8 @@ import de.thm.mni.quizarena.home.HomeScreen
 import de.thm.mni.quizarena.joinDuel.JoinDuelScreen
 import de.thm.mni.quizarena.login.LoginScreen
 import de.thm.mni.quizarena.ui.theme.QuizArenaTheme
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,16 +58,29 @@ sealed class Screen(val route: String) {
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
+    val sessionStatus by supabase.auth.sessionStatus.collectAsState()
+
+    if (sessionStatus is SessionStatus.Initializing) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    val startRoute = if (sessionStatus is SessionStatus.Authenticated)
+        Screen.Home.route else Screen.Login.route
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Login.route
+        startDestination = startRoute
     ) {
         // Login
         composable(Screen.Login.route) {
             LoginScreen(
-                onLoginClick = { _, _ ->
-                    navController.navigate(Screen.Home.route)
+                loginAccount = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
                 },
                 onRegisterClick = {
                     navController.navigate(Screen.CreateAccount.route)
@@ -98,7 +122,9 @@ fun AppNavigation() {
                     navController.popBackStack()
                 },
                 onLogoutClick = {
-                    navController.navigate(Screen.Login.route)
+                    navController.navigate(Screen.Login.route){
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
