@@ -19,10 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.thm.mni.quizarena.R
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 
@@ -44,10 +44,15 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {},
-    // viewModel: AccountViewModel = AccountViewModel()
+    viewModel: AccountViewModel = viewModel()
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("max.muergergergstermann@thm.de") }
+
+    val email by viewModel.email.collectAsState()
+    val isLoggedOut by viewModel.isLoggedOut.collectAsState()
+
+    LaunchedEffect(isLoggedOut) {
+        if (isLoggedOut) onLogoutClick()
+    }
 
     ConstraintLayout(
         modifier = modifier

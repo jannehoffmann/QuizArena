@@ -47,19 +47,28 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import de.thm.mni.quizarena.R
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun CreateAccountScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onCreateAccountClick: (email: String, pass: String) -> Unit = { _, _ -> },
-    // viewModel: CreateAccountViewModel = CreateAccountViewModel()
+    onAccountCreated: () -> Unit = {},
+    viewModel: CreateAccountViewModel = viewModel()
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var userName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val userName by viewModel.userName.collectAsState()
+    val email by viewModel.email.collectAsState()
+    val password by viewModel.password.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val isSuccess by viewModel.isSuccess.collectAsState()
+    val errorRes by viewModel.errorRes.collectAsState()
     var passwordVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isSuccess) {
+        if (isSuccess) onAccountCreated()
+    }
 
     ConstraintLayout(
         modifier = modifier
@@ -68,7 +77,7 @@ fun CreateAccountScreen(
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        val (topBar, logo, emailField, userNameField, passwordField, createAccountButton) = createRefs()
+        val (topBar, logo, emailField, userNameField, passwordField, createAccountButton, errorText) = createRefs()
 
         // Header mit Zurück-Button und Titel
         Row(
@@ -121,7 +130,7 @@ fun CreateAccountScreen(
         // E-Mail-Textfeld
         OutlinedTextField(
             value = email,
-            onValueChange = { email = it },
+            onValueChange = { viewModel.email.value = it },
             placeholder = {
                 Text(
                     text = stringResource(R.string.login_email_placeholder),
@@ -158,7 +167,7 @@ fun CreateAccountScreen(
         //username
         OutlinedTextField(
             value = userName,
-            onValueChange = { userName = it },
+            onValueChange = { viewModel.userName.value = it },
             placeholder = {
                 Text(
                     text = stringResource(R.string.login_username_placeholder),
@@ -196,7 +205,7 @@ fun CreateAccountScreen(
         // Passwort-Textfeld
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = { viewModel.password.value = it },
             placeholder = {
                 Text(
                     text = stringResource(R.string.login_password_placeholder),
@@ -244,7 +253,7 @@ fun CreateAccountScreen(
 
         // "Konto erstellen"-Button
         Button(
-            onClick = { onCreateAccountClick(email, password) },
+            onClick = { viewModel.createAccount() },
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryBlue,
@@ -264,6 +273,17 @@ fun CreateAccountScreen(
                 text = stringResource(R.string.create_account_submit),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
+            )
+        }
+        errorRes?.let {
+            Text(
+                text = stringResource(it),
+                color = Color.Red,
+                modifier = Modifier.constrainAs(errorText) {
+                    top.linkTo(createAccountButton.bottom, margin = 12.dp)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                }
             )
         }
     }

@@ -22,6 +22,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,21 +42,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.thm.mni.quizarena.R
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
-    onLoginClick: (email: String, pass: String) -> Unit = { _, _ -> },
+    loginAccount: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {},
-    // viewModel: LoginViewModel = LoginViewModel()
+    viewModel: LoginViewModel = viewModel(),
 ) {
     // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val email by viewModel.email.collectAsState()
+    val password by viewModel.password.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val isSuccess by viewModel.isSuccess.collectAsState()
+    val errorRes by viewModel.errorRes.collectAsState()
     var passwordVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isSuccess) {
+        if (isSuccess) loginAccount()
+    }
 
     ConstraintLayout(
         modifier = modifier
@@ -63,7 +73,7 @@ fun LoginScreen(
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        val (logo, emailField, passwordField, loginButton, forgotPasswordButton, registerButton) = createRefs()
+        val (logo, emailField, passwordField, loginButton, forgotPasswordButton, registerButton, errorText) = createRefs()
 
         // Logo
         Image(
@@ -82,7 +92,7 @@ fun LoginScreen(
         // E-Mail-Textfeld
         OutlinedTextField(
             value = email,
-            onValueChange = { email = it },
+            onValueChange = { viewModel.email.value = it },
             placeholder = {
                 Text(
                     text = stringResource(R.string.login_email_placeholder),
@@ -120,7 +130,7 @@ fun LoginScreen(
         // Passwort-Textfeld
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = { viewModel.password.value = it },
             placeholder = {
                 Text(
                     text = stringResource(R.string.login_password_placeholder),
@@ -177,7 +187,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .height(36.dp)
                 .constrainAs(forgotPasswordButton) {
-                    top.linkTo(passwordField.bottom, margin = 8.dp)
+                    top.linkTo(errorText.bottom, margin = 8.dp)
                     start.linkTo(parent.start)
                     end.linkTo(parent.end)
                     width = Dimension.fillToConstraints
@@ -192,7 +202,8 @@ fun LoginScreen(
 
         // Anmelden-Button
         Button(
-            onClick = { onLoginClick(email, password) },
+            onClick = { viewModel.loginAccount() },
+            enabled = !isLoading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryBlue,
                 contentColor = Color.White
@@ -213,6 +224,16 @@ fun LoginScreen(
                 fontWeight = FontWeight.Bold
             )
         }
+
+        Text(
+            text = errorRes?.let { stringResource(it) } ?: "",
+            color = Color.Red,
+            fontSize = 14.sp,
+            modifier = Modifier.constrainAs(errorText) {
+                top.linkTo(passwordField.bottom, margin = 4.dp)
+                start.linkTo(parent.start)
+            }
+        )
 
         // Registrieren-Button
         Button(
