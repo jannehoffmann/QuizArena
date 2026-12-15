@@ -1,5 +1,7 @@
 package de.thm.mni.quizarena.duelCreated
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
@@ -21,13 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,14 +40,12 @@ import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 
 @Composable
 fun DuelCreatedScreen(
+    roomCode: String,
     modifier: Modifier = Modifier,
-    onBackClick: () -> Unit = {},
-    onCopyCodeClick: () -> Unit = {},
-    // viewModel: DuelCreatedViewModel = DuelCreatedViewModel()
+    onBackClick: () -> Unit = {}
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("") }
-    var roomcode by remember { mutableStateOf("7FB3") }
+    val context = LocalContext.current
+    val codeLabel = stringResource(R.string.duel_created_room_code_label)
 
     ConstraintLayout(
         modifier = modifier
@@ -112,7 +109,7 @@ fun DuelCreatedScreen(
 
         // Raumcode-Text
         Text(
-            text = roomcode,
+            text = roomCode,
             textAlign = TextAlign.Center,
             color = PrimaryBlue,
             fontWeight = FontWeight.Bold,
@@ -129,7 +126,10 @@ fun DuelCreatedScreen(
 
         // "Code kopieren"-Button
         Button(
-            onClick = { onCopyCodeClick() },
+            onClick = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText(codeLabel, roomCode))
+            },
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.Transparent,
@@ -189,5 +189,5 @@ fun DuelCreatedScreen(
 @Preview(showBackground = true)
 @Composable
 fun DuelCreatedScreenPreview() {
-    DuelCreatedScreen()
+    DuelCreatedScreen(roomCode = "7FB3")
 }

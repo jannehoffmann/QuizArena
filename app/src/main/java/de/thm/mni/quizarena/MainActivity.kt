@@ -1,5 +1,6 @@
 package de.thm.mni.quizarena
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,7 +11,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
@@ -58,7 +58,6 @@ sealed class Screen(val route: String) {
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val scope = rememberCoroutineScope()
     val sessionStatus by supabase.auth.sessionStatus.collectAsState()
 
     if (sessionStatus is SessionStatus.Initializing) {
@@ -130,26 +129,26 @@ fun AppNavigation() {
         }
 
         // Kategorie wählen
-        composable(Screen.ChooseCategory.route) {
+        composable(Screen.ChooseCategory.route) { entry ->
             ChooseCategoryScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onCreateDuelClick = { _, _ ->
-                    navController.navigate(Screen.DuelCreated.route)
+                onDuelCreated = { roomCode ->
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate("${Screen.DuelCreated.route}/${Uri.encode(roomCode)}")
+                    }
                 }
             )
         }
 
         // Duell erstellt
-        composable(Screen.DuelCreated.route) {
+        composable("${Screen.DuelCreated.route}/{roomCode}") { entry ->
+            val roomCode = requireNotNull(entry.arguments?.getString("roomCode"))
             DuelCreatedScreen(
+                roomCode = roomCode,
                 onBackClick = {
                     navController.popBackStack()
-                },
-                onCopyCodeClick = {
-                    // Weiterleitung zum Duell-Bildschirm (ohne Logik)
-                    navController.navigate(Screen.Duel.route)
                 }
             )
         }
