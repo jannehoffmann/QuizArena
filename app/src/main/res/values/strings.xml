@@ -46,7 +46,7 @@
 
     <!-- Join Duel Screen -->
     <string name="join_duel_title">Duell beitreten</string>
-    <string name="join_duel_subtitle">Gib den Raumcode ein, um beizutreten.</string>
+    <string name="join_duel_subtitle">Gib den 4 stelligen Raumcode ein, um beizutreten.</string>
     <string name="join_duel_room_code_placeholder">Raumcode: A5T2</string>
     <string name="join_duel_submit">Beitreten</string>
     <string name="join_error_not_found">Kein Duell mit diesem Code gefunden.</string>
