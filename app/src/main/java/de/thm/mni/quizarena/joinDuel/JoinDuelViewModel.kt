@@ -18,12 +18,18 @@ class JoinDuelViewModel: ViewModel() {
 
     fun onCodeChange(code: String){
         //hier am end noch längenüberprüfung
-        duelCode.value = code
+        duelCode.value = code.uppercase()
+            .filter { it in 'A'..'Z' || it in '0'..'9' }
+            .take(4)
         errorRes.value = null
     }
 
     fun joinDuel(){
         if(isLoading.value) return
+        if(duelCode.value.length != 4){
+            errorRes.value = R.string.join_error_invalid_code
+            return
+        }
         isLoading.value = true
         errorRes.value = null
         viewModelScope.launch {
