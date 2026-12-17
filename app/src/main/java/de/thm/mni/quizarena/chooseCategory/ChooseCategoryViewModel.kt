@@ -20,7 +20,7 @@ sealed interface CategoriesUiState {
 sealed interface CreateDuelUiState {
     data object Idle : CreateDuelUiState
     data object Creating : CreateDuelUiState
-    data class Created(val roomCode: String) : CreateDuelUiState
+    data class Created(val duelId: String) : CreateDuelUiState
     data object Error : CreateDuelUiState
 }
 
@@ -49,7 +49,7 @@ class ChooseCategoryViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val duel = DuelRepository.createDuel(categoryId)
-                _createDuelState.value = CreateDuelUiState.Created(duel.code)
+                _createDuelState.value = CreateDuelUiState.Created(duel.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

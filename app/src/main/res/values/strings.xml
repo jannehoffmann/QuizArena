@@ -48,6 +48,7 @@
     <string name="duel_created_copy_code">Code kopieren</string>
     <string name="duel_created_copy_code_cd">Code kopieren</string>
     <string name="duel_created_waiting_opponent">Warte auf Gegner …</string>
+    <string name="duel_created_player_you">%1$s (Du)</string>
 
     <!-- Join Duel Screen -->
     <string name="join_duel_title">Duell beitreten</string>

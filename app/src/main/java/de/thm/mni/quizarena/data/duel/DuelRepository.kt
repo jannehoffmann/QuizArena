@@ -1,7 +1,11 @@
 package de.thm.mni.quizarena.data.duel
 
+import android.provider.SyncStateContract
 import de.thm.mni.quizarena.data.supabase
+import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -19,4 +23,17 @@ object DuelRepository {
     suspend fun joinDuel(code: String): Duel =
         supabase.postgrest.rpc("join_duel", buildJsonObject { put("p_code", code) })
             .decodeAs<Duel>()
+
+    suspend fun getDuel(duelId: String): Duel =
+        supabase.from("duels").select {
+            filter { eq("id", duelId) }
+        }.decodeSingle<Duel>()
+
+
+    suspend fun getDuelPlayers(duelId: String): List<Player> =
+        supabase.from("duel_players")
+            .select(Columns.raw("profile_id, profiles(username)")) {
+                filter { eq("duel_id", duelId) }
+                order("created_at", Order.ASCENDING)
+            }.decodeList<Player>()
 }

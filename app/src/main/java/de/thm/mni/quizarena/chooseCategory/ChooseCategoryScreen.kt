@@ -56,16 +56,16 @@ import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 fun ChooseCategoryScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onDuelCreated: (roomCode: String) -> Unit,
+    onDuelCreated: (duelId: String) -> Unit,
     viewModel: ChooseCategoryViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val createDuelState by viewModel.createDuelState.collectAsState()
-    val createdDuel = createDuelState as? CreateDuelUiState.Created
 
-    LaunchedEffect(createdDuel) {
-        if (createdDuel != null) {
-            onDuelCreated(createdDuel.roomCode)
+    LaunchedEffect(createDuelState) {
+        val created = createDuelState as? CreateDuelUiState.Created
+        if (created != null) {
+            onDuelCreated(created.duelId)
             viewModel.onDuelCreatedHandled()
         }
     }
