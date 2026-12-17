@@ -24,6 +24,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.thm.mni.quizarena.R
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 
@@ -48,12 +51,17 @@ import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 fun JoinDuelScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onJoinDuelClick: (email: String, roomCode: String) -> Unit = { _, _ -> },
-    // viewModel: JoinDuelViewModel = JoinDuelViewModel()
+    onJoined: (duelId: String) -> Unit = {},
+    viewModel: JoinDuelViewModel = viewModel()
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("") }
-    var roomCode by remember { mutableStateOf("") }
+    val code by viewModel.duelCode.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorRes by viewModel.errorRes.collectAsState()
+    val joinedDuelId by viewModel.joinedDuelId.collectAsState()
+
+    LaunchedEffect(joinedDuelId) {
+        joinedDuelId?.let { onJoined(it) }
+    }
 
     ConstraintLayout(
         modifier = modifier
@@ -62,7 +70,7 @@ fun JoinDuelScreen(
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        val (topBar, roomCodeField, roomCodeText, joinButton) = createRefs()
+        val (topBar, roomCodeField, roomCodeText, joinButton, errorText) = createRefs()
 
         // Header mit Zurück-Button und Titel
         Row(
@@ -117,8 +125,8 @@ fun JoinDuelScreen(
 
         // Raumcode-Textfeld
         OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
+            value = code,
+            onValueChange = { viewModel.onCodeChange(it) },
             placeholder = {
                 Text(
                     text = stringResource(R.string.join_duel_room_code_placeholder),
@@ -145,9 +153,22 @@ fun JoinDuelScreen(
                 }
         )
 
+        errorRes?.let {
+            Text(
+                text = stringResource(it),
+                color = Color.Red,
+                fontSize = 14.sp,
+                modifier = Modifier.constrainAs(errorText) {
+                    top.linkTo(roomCodeField.bottom, margin = 4.dp)
+                    start.linkTo(parent.start)
+                }
+            )
+        }
+
         // Beitreten-Button
         Button(
-            onClick = { onJoinDuelClick(email, roomCode) },
+            onClick = { viewModel.joinDuel() },
+            enabled = !isLoading,
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryBlue,
@@ -157,7 +178,10 @@ fun JoinDuelScreen(
                 .fillMaxWidth()
                 .height(56.dp)
                 .constrainAs(joinButton) {
-                    top.linkTo(roomCodeField.bottom, margin = 32.dp)
+                    top.linkTo(
+                        if (errorRes != null) errorText.bottom else roomCodeField.bottom,
+                        margin = 32.dp
+                    )
                     start.linkTo(parent.start)
                     end.linkTo(parent.end)
                     width = Dimension.fillToConstraints
