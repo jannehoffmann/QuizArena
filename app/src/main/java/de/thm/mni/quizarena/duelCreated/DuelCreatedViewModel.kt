@@ -8,10 +8,20 @@ import de.thm.mni.quizarena.data.duel.DuelRepository
 import de.thm.mni.quizarena.data.duel.Player
 import de.thm.mni.quizarena.data.supabase
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -25,16 +35,11 @@ class DuelCreatedViewModel(savedStateHandle: SavedStateHandle): ViewModel() {
     val countdown = MutableStateFlow<Int?>(null)
     val startGame = MutableStateFlow(false)
     private var countdownJob: Job? = null
+    private var channel: RealtimeChannel? = null
 
     init {
         loadState()
-        Log.d("DuelCreated", "loadState duelId=$duelId")
-        viewModelScope.launch {
-            while (true) {
-                delay(2000.milliseconds)
-                loadState()
-            }
-        }
+        subscribeRealtime()
     }
 
     fun loadState() {
@@ -61,6 +66,45 @@ class DuelCreatedViewModel(savedStateHandle: SavedStateHandle): ViewModel() {
             }
             countdown.value = null
             startGame.value = true
+        }
+    }
+
+    private fun subscribeRealtime() {
+        viewModelScope.launch {
+            try {
+                val ch = supabase.channel("duel:$duelId")
+                channel = ch
+
+                val playerInserts = ch.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+                    table = "duel_players"
+                    filter("duel_id", FilterOperator.EQ, duelId)
+                }
+                val duelUpdates = ch.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+                    table = "duels"
+                    filter("id", FilterOperator.EQ, duelId)
+                }
+
+                playerInserts.onEach { loadState() }.launchIn(viewModelScope)
+                duelUpdates.onEach { loadState() }.launchIn(viewModelScope)
+
+                ch.subscribe(blockUntilSubscribed = true)
+                loadState() // verpasste Änderungen zwischen Laden und Abo nachholen
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("DuelCreated", "Realtime fehlgeschlagen", e)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        val ch = channel ?: return
+        // viewModelScope ist hier schon beendet, deshalb eigener Scope
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                ch.unsubscribe()
+                supabase.realtime.removeChannel(ch)
+            } catch (_: Exception) { }
         }
     }
 
