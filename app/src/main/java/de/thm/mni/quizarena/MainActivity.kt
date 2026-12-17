@@ -160,7 +160,7 @@ fun AppNavigation() {
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onJoinDuelClick = { _, _ ->
+                onJoined = {
                     navController.navigate(Screen.Duel.route)
                 }
             )
