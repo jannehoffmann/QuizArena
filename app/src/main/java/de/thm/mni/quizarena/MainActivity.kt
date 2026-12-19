@@ -1,5 +1,6 @@
 package de.thm.mni.quizarena
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,12 +11,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import de.thm.mni.quizarena.account.AccountScreen
 import de.thm.mni.quizarena.chooseCategory.ChooseCategoryScreen
 import de.thm.mni.quizarena.createAccount.CreateAccountScreen
@@ -49,7 +51,9 @@ sealed class Screen(val route: String) {
     data object Home : Screen("home")
     data object Account : Screen("account")
     data object ChooseCategory : Screen("choose_category")
-    data object DuelCreated : Screen("duel_created")
+    data object DuelCreated : Screen("duel_created/{duelId}"){
+        fun createRoute(duelId: String) = "duel_created/$duelId"
+    }
     data object JoinDuel : Screen("join_duel")
     data object Duel : Screen("duel")
     data object DuelResult : Screen("duel_result")
@@ -58,7 +62,6 @@ sealed class Screen(val route: String) {
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val scope = rememberCoroutineScope()
     val sessionStatus by supabase.auth.sessionStatus.collectAsState()
 
     if (sessionStatus is SessionStatus.Initializing) {
@@ -130,26 +133,32 @@ fun AppNavigation() {
         }
 
         // Kategorie wählen
-        composable(Screen.ChooseCategory.route) {
+        composable(Screen.ChooseCategory.route) { entry ->
             ChooseCategoryScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onCreateDuelClick = { _, _ ->
-                    navController.navigate(Screen.DuelCreated.route)
+                onDuelCreated = { duelId ->
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate(Screen.DuelCreated.createRoute(duelId)) {
+                            popUpTo(Screen.ChooseCategory.route) { inclusive = true }
+                        }
+                    }
                 }
             )
         }
 
         // Duell erstellt
-        composable(Screen.DuelCreated.route) {
+        composable(
+            route = Screen.DuelCreated.route,
+            arguments = listOf(navArgument("duelId") { type = NavType.StringType })
+        ) {
             DuelCreatedScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                },
-                onCopyCodeClick = {
-                    // Weiterleitung zum Duell-Bildschirm (ohne Logik)
-                    navController.navigate(Screen.Duel.route)
+                onBackClick = { navController.popBackStack() },
+                onGameStart = {
+                    navController.navigate(Screen.Duel.route) {
+                        popUpTo(Screen.DuelCreated.route) { inclusive = true }
+                    }
                 }
             )
         }
@@ -160,8 +169,10 @@ fun AppNavigation() {
                 onBackClick = {
                     navController.popBackStack()
                 },
-                onJoined = {
-                    navController.navigate(Screen.Duel.route)
+                onJoined = { duelId ->
+                    navController.navigate(Screen.DuelCreated.createRoute(duelId)) {
+                        popUpTo(Screen.JoinDuel.route) { inclusive = true }
+                    }
                 }
             )
         }

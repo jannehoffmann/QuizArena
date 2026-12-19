@@ -1,7 +1,10 @@
 package de.thm.mni.quizarena.duelCreated
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,13 +24,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,19 +39,51 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.thm.mni.quizarena.R
+import de.thm.mni.quizarena.data.duel.Player
+import de.thm.mni.quizarena.data.duel.ProfileName
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 
+// Verbindet den Screen mit dem ViewModel
 @Composable
 fun DuelCreatedScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onCopyCodeClick: () -> Unit = {},
-    // viewModel: DuelCreatedViewModel = DuelCreatedViewModel()
+    onGameStart: () -> Unit = {},
+    viewModel: DuelCreatedViewModel = viewModel()
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("") }
-    var roomcode by remember { mutableStateOf("7FB3") }
+    val roomCode by viewModel.code.collectAsState()
+    val players by viewModel.players.collectAsState()
+    val countdown by viewModel.countdown.collectAsState()
+    val startGame by viewModel.startGame.collectAsState()
+
+    LaunchedEffect(startGame) {
+        if (startGame) onGameStart()
+    }
+
+    DuelCreatedContent(
+        roomCode = roomCode,
+        players = players,
+        countdown = countdown,
+        myId = viewModel.myId,
+        modifier = modifier,
+        onBackClick = onBackClick
+    )
+}
+
+// Zeigt nur an, was übergeben wird (ohne ViewModel, daher auch für die Preview geeignet)
+@Composable
+fun DuelCreatedContent(
+    roomCode: String,
+    players: List<Player>,
+    countdown: Int?,
+    myId: String?,
+    modifier: Modifier = Modifier,
+    onBackClick: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val codeLabel = stringResource(R.string.duel_created_room_code_label)
 
     ConstraintLayout(
         modifier = modifier
@@ -57,7 +92,7 @@ fun DuelCreatedScreen(
             .systemBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        val (topBar, topicText, roomCodeText, copyCodeButton, opponentText) = createRefs()
+        val (topBar, topicText, roomCodeText, copyCodeButton, playerList, countdownText) = createRefs()
 
         // Header mit Zurück-Button und Titel
         Row(
@@ -112,7 +147,7 @@ fun DuelCreatedScreen(
 
         // Raumcode-Text
         Text(
-            text = roomcode,
+            text = roomCode,
             textAlign = TextAlign.Center,
             color = PrimaryBlue,
             fontWeight = FontWeight.Bold,
@@ -129,7 +164,10 @@ fun DuelCreatedScreen(
 
         // "Code kopieren"-Button
         Button(
-            onClick = { onCopyCodeClick() },
+            onClick = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText(codeLabel, roomCode))
+            },
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.Transparent,
@@ -167,27 +205,65 @@ fun DuelCreatedScreen(
             )
         }
 
-        // Gegner-Text
-        Text(
-            text = stringResource(R.string.duel_created_waiting_opponent),
-            textAlign = TextAlign.Center,
-            color = PrimaryBlue,
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
+        // Spielerliste
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .constrainAs(opponentText) {
-                    top.linkTo(copyCodeButton.bottom, margin = 16.dp)
+                .constrainAs(playerList) {
+                    top.linkTo(copyCodeButton.bottom, margin = 32.dp)
                     start.linkTo(parent.start)
                     end.linkTo(parent.end)
                     width = Dimension.fillToConstraints
                 }
-        )
+        ) {
+            players.forEach { player ->
+                val name = player.profiles.username
+                Text(
+                    text = if (player.profileId == myId)
+                        stringResource(R.string.duel_created_player_you, name) else name,
+                    color = PrimaryBlue,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp
+                )
+            }
+            if (players.size < 2) {
+                Text(
+                    text = stringResource(R.string.duel_created_waiting_opponent),
+                    color = PrimaryBlue,
+                    fontSize = 18.sp,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+
+        // Countdown (nur sichtbar, solange er läuft)
+        countdown?.let { seconds ->
+            Text(
+                text = seconds.toString(),
+                color = PrimaryBlue,
+                fontWeight = FontWeight.Bold,
+                fontSize = 96.sp,
+                modifier = Modifier.constrainAs(countdownText) {
+                    top.linkTo(playerList.bottom, margin = 32.dp)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                }
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun DuelCreatedScreenPreview() {
-    DuelCreatedScreen()
+    DuelCreatedContent(
+        roomCode = "7FB3",
+        players = listOf(
+            Player("1", ProfileName("Mo")),
+            Player("2", ProfileName("Anna"))
+        ),
+        countdown = 3,
+        myId = "1"
+    )
 }

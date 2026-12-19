@@ -11,23 +11,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,29 +47,63 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.thm.mni.quizarena.R
+import de.thm.mni.quizarena.data.category.Category
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 
 @Composable
 fun ChooseCategoryScreen(
     modifier: Modifier = Modifier,
-    onBackClick: (email: String) -> Unit = {},
-    onCreateDuelClick: (email: String, category: String) -> Unit = { _, _ -> },
-    // viewModel: ChooseCategoryViewModel = ChooseCategoryViewModel()
+    onBackClick: () -> Unit = {},
+    onDuelCreated: (duelId: String) -> Unit,
+    viewModel: ChooseCategoryViewModel = viewModel()
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("") }
-    val categories = remember { listOf("Allgemeinwissen", "Technologie", "Sport", "Filme & Serien") }
-    var selectedCategory by remember { mutableStateOf(categories.first()) }
+    val uiState by viewModel.uiState.collectAsState()
+    val createDuelState by viewModel.createDuelState.collectAsState()
+
+    LaunchedEffect(createDuelState) {
+        val created = createDuelState as? CreateDuelUiState.Created
+        if (created != null) {
+            onDuelCreated(created.duelId)
+            viewModel.onDuelCreatedHandled()
+        }
+    }
+
+    ChooseCategoryContent(
+        uiState = uiState,
+        modifier = modifier,
+        createDuelState = createDuelState,
+        onBackClick = onBackClick,
+        onCreateDuelClick = viewModel::createDuel,
+        onRetry = viewModel::retry
+    )
+}
+
+@Composable
+private fun ChooseCategoryContent(
+    uiState: CategoriesUiState,
+    modifier: Modifier = Modifier,
+    createDuelState: CreateDuelUiState = CreateDuelUiState.Idle,
+    onBackClick: () -> Unit = {},
+    onCreateDuelClick: (categoryId: String) -> Unit = {},
+    onRetry: () -> Unit = {}
+) {
+    val categories = (uiState as? CategoriesUiState.Loaded)?.categories.orEmpty()
+    var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedCategory = categories.firstOrNull { it.id == selectedCategoryId }
+        ?: categories.firstOrNull()
+    val isCreating = createDuelState == CreateDuelUiState.Creating
 
     ConstraintLayout(
         modifier = modifier
             .fillMaxSize()
             .background(Color.White)
             .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        val (topBar, categoryText, categorySelection, createDuelButton) = createRefs()
+        val (topBar, categoryText, categorySelection, createDuelButton, createError) = createRefs()
 
         // Header mit Zurück-Button und Titel
         Row(
@@ -76,7 +116,7 @@ fun ChooseCategoryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
-                onClick = { onBackClick(email) },
+                onClick = onBackClick,
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
@@ -115,22 +155,42 @@ fun ChooseCategoryScreen(
                 }
         )
 
-        // Radio-Button-Auswahl für die Kategorieauswahl
-        RadioButtonSingleSelection(
-            radioOptions = categories,
-            selectedOption = selectedCategory,
-            onOptionSelected = { selectedCategory = it },
+        Column(
             modifier = Modifier.constrainAs(categorySelection) {
                 top.linkTo(categoryText.bottom, margin = 16.dp)
                 start.linkTo(parent.start)
                 end.linkTo(parent.end)
                 width = Dimension.fillToConstraints
+            },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            when (uiState) {
+                CategoriesUiState.Loading -> CircularProgressIndicator()
+                CategoriesUiState.Error -> {
+                    Text(stringResource(R.string.choose_category_load_error))
+                    TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.choose_category_retry))
+                    }
+                }
+                is CategoriesUiState.Loaded -> {
+                    if (categories.isEmpty()) {
+                        Text(stringResource(R.string.choose_category_empty))
+                    } else {
+                        RadioButtonSingleSelection(
+                            categories = categories,
+                            selectedCategoryId = selectedCategory?.id,
+                            onCategorySelected = { selectedCategoryId = it }
+                        )
+                    }
+                }
             }
-        )
+        }
 
         // "Duell erstellen"-Button
         Button(
-            onClick = { onCreateDuelClick(email, selectedCategory) },
+            onClick = { selectedCategory?.let { onCreateDuelClick(it.id) } },
+            enabled = selectedCategory != null && !isCreating &&
+                createDuelState !is CreateDuelUiState.Created,
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryBlue,
@@ -147,23 +207,41 @@ fun ChooseCategoryScreen(
                 }
         ) {
             Text(
-                text = stringResource(R.string.choose_category_create_duel),
+                text = stringResource(
+                    if (isCreating) R.string.choose_category_creating_duel
+                    else R.string.choose_category_create_duel
+                ),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (createDuelState == CreateDuelUiState.Error) {
+            Text(
+                text = stringResource(R.string.choose_category_create_error),
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.constrainAs(createError) {
+                    top.linkTo(createDuelButton.bottom, margin = 12.dp)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                    width = Dimension.fillToConstraints
+                }
             )
         }
     }
 }
 
 @Composable
-fun RadioButtonSingleSelection(
-    radioOptions: List<String>,
-    selectedOption: String,
-    onOptionSelected: (String) -> Unit,
+private fun RadioButtonSingleSelection(
+    categories: List<Category>,
+    selectedCategoryId: String?,
+    onCategorySelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier.selectableGroup()) {
-        radioOptions.forEach { text ->
+        categories.forEach { category ->
+            val selected = category.id == selectedCategoryId
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -174,15 +252,15 @@ fun RadioButtonSingleSelection(
                         shape = RoundedCornerShape(18.dp)
                     )
                     .selectable(
-                        selected = (text == selectedOption),
-                        onClick = { onOptionSelected(text) },
+                        selected = selected,
+                        onClick = { onCategorySelected(category.id) },
                         role = Role.RadioButton
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(
-                    selected = (text == selectedOption),
+                    selected = selected,
                     onClick = null,
                     colors = RadioButtonDefaults.colors(
                         selectedColor = PrimaryBlue,
@@ -190,7 +268,7 @@ fun RadioButtonSingleSelection(
                     )
                 )
                 Text(
-                    text = text,
+                    text = category.name,
                     style = MaterialTheme.typography.bodyLarge,
                     color = PrimaryBlue,
                     fontWeight = FontWeight.Bold,
@@ -205,5 +283,9 @@ fun RadioButtonSingleSelection(
 @Preview(showBackground = true)
 @Composable
 fun ChooseCategoryScreenPreview() {
-    ChooseCategoryScreen()
+    ChooseCategoryContent(
+        uiState = CategoriesUiState.Loaded(
+            listOf(Category("preview-sport", "Sport"), Category("preview-technology", "Technologie"))
+        )
+    )
 }

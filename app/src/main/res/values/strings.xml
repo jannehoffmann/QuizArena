@@ -36,6 +36,11 @@
     <string name="choose_category_title">Kategorie wählen</string>
     <string name="choose_category_subtitle">Wähle eine Kategorie für das Quiz aus.</string>
     <string name="choose_category_create_duel">Duell erstellen</string>
+    <string name="choose_category_creating_duel">Duell wird erstellt …</string>
+    <string name="choose_category_create_error">Das Duell konnte nicht erstellt werden. Bitte versuche es erneut.</string>
+    <string name="choose_category_load_error">Kategorien konnten nicht geladen werden.</string>
+    <string name="choose_category_retry">Erneut versuchen</string>
+    <string name="choose_category_empty">Keine Kategorien verfügbar.</string>
 
     <!-- Duel Created Screen -->
     <string name="duel_created_title">Duell erstellt</string>
@@ -43,6 +48,7 @@
     <string name="duel_created_copy_code">Code kopieren</string>
     <string name="duel_created_copy_code_cd">Code kopieren</string>
     <string name="duel_created_waiting_opponent">Warte auf Gegner …</string>
+    <string name="duel_created_player_you">%1$s (Du)</string>
 
     <!-- Join Duel Screen -->
     <string name="join_duel_title">Duell beitreten</string>
