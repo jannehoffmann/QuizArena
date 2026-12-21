@@ -187,7 +187,7 @@ fun AppNavigation() {
                 onCloseClick = {
                     navController.popBackStack(Screen.Home.route, inclusive = false)
                 },
-                onSubmitAnswerClick = {
+                onDuelFinished = {
                     navController.navigate(Screen.DuelResult.route)
                 }
             )
