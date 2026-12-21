@@ -10,4 +10,11 @@ object CategoryRepository {
             .select(columns = Columns.list("id", "name"))
             .decodeList<Category>()
             .sortedBy { it.name }
+
+    suspend fun getCategory(categoryId: String): Category =
+        supabase.from("categories")
+            .select(columns = Columns.list("id", "name")) {
+                filter { eq("id", categoryId) }
+            }
+            .decodeSingle<Category>()
 }
