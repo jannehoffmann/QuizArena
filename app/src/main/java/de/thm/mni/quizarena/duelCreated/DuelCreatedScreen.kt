@@ -50,7 +50,7 @@ import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 fun DuelCreatedScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onGameStart: () -> Unit = {},
+    onGameStart: (duelId: String) -> Unit = {},
     viewModel: DuelCreatedViewModel = viewModel()
 ) {
     val roomCode by viewModel.code.collectAsState()
@@ -59,7 +59,7 @@ fun DuelCreatedScreen(
     val startGame by viewModel.startGame.collectAsState()
 
     LaunchedEffect(startGame) {
-        if (startGame) onGameStart()
+        if (startGame) onGameStart(viewModel.duelId)
     }
 
     DuelCreatedContent(
@@ -260,8 +260,8 @@ fun DuelCreatedScreenPreview() {
     DuelCreatedContent(
         roomCode = "7FB3",
         players = listOf(
-            Player("1", ProfileName("Mo")),
-            Player("2", ProfileName("Anna"))
+            Player("1", ProfileName("Mo"), score = 0),
+            Player("2", ProfileName("Anna"), score = 0)
         ),
         countdown = 3,
         myId = "1"

@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Player(
     @SerialName("profile_id") val profileId: String,
-    val profiles: ProfileName
+    val profiles: ProfileName,
+    val score: Int
 )
 
 @Serializable

@@ -1,6 +1,5 @@
 package de.thm.mni.quizarena.data.duel
 
-import android.provider.SyncStateContract
 import de.thm.mni.quizarena.data.supabase
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -29,11 +28,30 @@ object DuelRepository {
             filter { eq("id", duelId) }
         }.decodeSingle<Duel>()
 
-
     suspend fun getDuelPlayers(duelId: String): List<Player> =
         supabase.from("duel_players")
-            .select(Columns.raw("profile_id, profiles(username)")) {
+            .select(Columns.raw("profile_id, profiles(username), score")) {
                 filter { eq("duel_id", duelId) }
                 order("created_at", Order.ASCENDING)
             }.decodeList<Player>()
+
+    suspend fun getDuelQuestions(duelId: String): List<Question> =
+        supabase.postgrest.rpc(
+            "get_duel_questions",
+            buildJsonObject { put("p_duel_id", duelId) }
+        ).decodeList<Question>()
+
+    suspend fun submitAnswer(duelId: String, answerId: String) {
+        supabase.postgrest.rpc("submit_answer", buildJsonObject {
+            put("p_duel_id", duelId)
+            put("p_answer_id", answerId)
+        })
+    }
+
+    suspend fun advanceIfTimeout(duelId: String, questionIndex: Int) {
+        supabase.postgrest.rpc("advance_if_timeout", buildJsonObject {
+            put("p_duel_id", duelId)
+            put("p_question_index", questionIndex)
+        })
+    }
 }

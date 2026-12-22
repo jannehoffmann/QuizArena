@@ -1,6 +1,5 @@
 package de.thm.mni.quizarena
 
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,11 +50,13 @@ sealed class Screen(val route: String) {
     data object Home : Screen("home")
     data object Account : Screen("account")
     data object ChooseCategory : Screen("choose_category")
-    data object DuelCreated : Screen("duel_created/{duelId}"){
+    data object DuelCreated : Screen("duel_created/{duelId}") {
         fun createRoute(duelId: String) = "duel_created/$duelId"
     }
     data object JoinDuel : Screen("join_duel")
-    data object Duel : Screen("duel")
+    data object Duel : Screen("duel/{duelId}") {
+        fun createRoute(duelId: String) = "duel/$duelId"
+    }
     data object DuelResult : Screen("duel_result")
 }
 
@@ -120,12 +121,12 @@ fun AppNavigation() {
 
         // Konto
         composable(Screen.Account.route) {
-            AccountScreen (
+            AccountScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
                 onLogoutClick = {
-                    navController.navigate(Screen.Login.route){
+                    navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
                     }
                 }
@@ -155,8 +156,8 @@ fun AppNavigation() {
         ) {
             DuelCreatedScreen(
                 onBackClick = { navController.popBackStack() },
-                onGameStart = {
-                    navController.navigate(Screen.Duel.route) {
+                onGameStart = { duelId ->
+                    navController.navigate(Screen.Duel.createRoute(duelId)) {
                         popUpTo(Screen.DuelCreated.route) { inclusive = true }
                     }
                 }
@@ -178,12 +179,15 @@ fun AppNavigation() {
         }
 
         // Duell
-        composable(Screen.Duel.route) {
+        composable(
+            route = Screen.Duel.route,
+            arguments = listOf(navArgument("duelId") { type = NavType.StringType })
+        ) {
             DuelScreen(
                 onCloseClick = {
                     navController.popBackStack(Screen.Home.route, inclusive = false)
                 },
-                onSubmitAnswerClick = { _, _ ->
+                onDuelFinished = {
                     navController.navigate(Screen.DuelResult.route)
                 }
             )

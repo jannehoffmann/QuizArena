@@ -27,7 +27,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 
 class DuelCreatedViewModel(savedStateHandle: SavedStateHandle): ViewModel() {
-    private val duelId: String = checkNotNull(savedStateHandle["duelId"])
+    val duelId: String = checkNotNull(savedStateHandle["duelId"])
     val myId: String? = supabase.auth.currentUserOrNull()?.id
 
     val code = MutableStateFlow("")

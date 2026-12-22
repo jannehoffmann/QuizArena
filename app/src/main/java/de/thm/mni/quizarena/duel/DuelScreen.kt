@@ -31,7 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.thm.mni.quizarena.R
+import de.thm.mni.quizarena.data.duel.Answer
+import de.thm.mni.quizarena.data.duel.Player
+import de.thm.mni.quizarena.data.duel.ProfileName
+import de.thm.mni.quizarena.data.duel.Question
 import de.thm.mni.quizarena.ui.theme.PrimaryBlue
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -54,32 +59,70 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun DuelScreen(
     modifier: Modifier = Modifier,
-    onCloseClick: (email: String) -> Unit = {},
-    onSubmitAnswerClick: (email: String, answer: String) -> Unit = { _, _ -> },
-    // viewModel: DuelViewModel = DuelViewModel()
+    onCloseClick: () -> Unit = {},
+    onDuelFinished: () -> Unit = {},
+    viewModel: DuelViewModel = viewModel()
 ) {
-    // Ersetzen durch: by viewmodel.email.collectAsState() usw.
-    var email by remember { mutableStateOf("") }
-    var scorePlayer1 by remember { mutableStateOf(10) }
-    var scorePlayer2 by remember { mutableStateOf(30) }
-    var namePlayer1 by remember { mutableStateOf("Du") }
-    var namePlayer2 by remember { mutableStateOf("Max") }
-    var numberOfCurrentQuestion by remember { mutableStateOf(5) }
-    var numberOfQuestions by remember { mutableStateOf(10) }
-    var totalTime by remember { mutableIntStateOf(30) }
-    var timeLeft by remember { mutableIntStateOf(12) }
-    var question by remember { mutableStateOf("Wer war der erste Bundeskanzler?") }
-    var answers by remember { mutableStateOf(listOf("Friedrich Merz", "Angela Merkel", "Konrad Adenauer", "Helmut Schmidt")) }
-    var selectedAnswer by remember { mutableStateOf(answers.first()) }
-    var category by remember { mutableStateOf("Allgemeinwissen") }
+    val category by viewModel.category.collectAsState()
+    val players by viewModel.players.collectAsState()
+    val numberOfCurrentQuestion by viewModel.currentQuestionIndex.collectAsState()
+    val questions by viewModel.questions.collectAsState()
+    val selectedAnswer by viewModel.selectedAnswer.collectAsState()
+    val finished by viewModel.finished.collectAsState()
+    val answered by viewModel.answered.collectAsState()
+    val secondsLeft by viewModel.secondsLeft.collectAsState()
 
-    // Countdown Timer wahrscheinlich ins Backend auslagern
-    LaunchedEffect(key1 = timeLeft) {
-        if (timeLeft > 0) {
-            delay(1000L.milliseconds)
-            timeLeft--
-        }
+    // Duell vorbei -> weiter zum Ergebnis
+    LaunchedEffect(finished) {
+        if (finished) onDuelFinished()
     }
+
+    DuelScreenContent(
+        modifier = modifier,
+        onCloseClick = onCloseClick,
+        category = category,
+        // Ich selbst immer links ("Du"), der Gegner rechts
+        players = players.sortedByDescending { it.profileId == viewModel.myId },
+        numberOfCurrentQuestion = numberOfCurrentQuestion,
+        questions = questions,
+        selectedAnswer = selectedAnswer,
+        timeLeft = secondsLeft,
+        answered = answered,
+        onAnswerSelected = { answer ->
+            viewModel.selectedAnswer.value = answer.id
+        },
+        onSubmitAnswerClick = {
+            viewModel.submitAnswer()
+        }
+    )
+}
+
+@Composable
+fun DuelScreenContent(
+    modifier: Modifier = Modifier,
+    onCloseClick: () -> Unit = {},
+    category: String = "",
+    players: List<Player> = emptyList(),
+    numberOfCurrentQuestion: Int = 0,
+    questions: List<Question> = emptyList(),
+    selectedAnswer: String = "",
+    timeLeft: Int = 30,
+    answered: Boolean = false,
+    onAnswerSelected: (Answer) -> Unit = {},
+    onSubmitAnswerClick: () -> Unit = {}
+) {
+    val player1 = players.getOrNull(0)
+    val namePlayer1 = player1?.profiles?.username ?: ""
+    val scorePlayer1 = player1?.score ?: 0
+
+    val player2 = players.getOrNull(1)
+    val namePlayer2 = player2?.profiles?.username ?: ""
+    val scorePlayer2 = player2?.score ?: 0
+
+    val numberOfQuestions = questions.size
+    val currentQuestion = questions.getOrNull(numberOfCurrentQuestion)
+    val currentQuestionText = currentQuestion?.text ?: ""
+    val answers = currentQuestion?.answers ?: emptyList()
 
     ConstraintLayout(
         modifier = modifier
@@ -101,7 +144,7 @@ fun DuelScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
-                onClick = { onCloseClick(email) },
+                onClick = { onCloseClick() },
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
@@ -197,7 +240,7 @@ fun DuelScreen(
 
         // Fragen-Fortschrittstext
         Text(
-            text = stringResource(R.string.duel_question_progress, numberOfCurrentQuestion, numberOfQuestions),
+            text = stringResource(R.string.duel_question_progress, numberOfCurrentQuestion + 1, numberOfQuestions),
             textAlign = TextAlign.Center,
             color = PrimaryBlue,
             fontWeight = FontWeight.Bold,
@@ -231,7 +274,7 @@ fun DuelScreen(
 
         // Kreis-Timer
         CircularTimer(
-            totalTime = totalTime,
+            totalTime = 30,
             timeLeft = timeLeft,
             modifier = Modifier.constrainAs(timer) {
                 top.linkTo(categoryText.bottom, margin = 16.dp)
@@ -242,7 +285,7 @@ fun DuelScreen(
 
         // Fragentext
         Text(
-            text = question,
+            text = currentQuestionText,
             color = PrimaryBlue,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
@@ -260,7 +303,8 @@ fun DuelScreen(
         RadioButtonSingleSelection(
             radioOptions = answers,
             selectedOption = selectedAnswer,
-            onOptionSelected = { selectedAnswer = it },
+            onOptionSelected = onAnswerSelected,
+            enabled = !answered && timeLeft > 0,
             modifier = Modifier.constrainAs(answerSelection) {
                 top.linkTo(questionText.bottom, margin = 16.dp)
                 start.linkTo(parent.start)
@@ -271,7 +315,8 @@ fun DuelScreen(
 
         // Bestätigen-Button
         Button(
-            onClick = { onSubmitAnswerClick(email, selectedAnswer) },
+            onClick = { onSubmitAnswerClick() },
+            enabled = selectedAnswer.isNotEmpty() && !answered && timeLeft > 0,
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryBlue,
@@ -288,7 +333,10 @@ fun DuelScreen(
                 }
         ) {
             Text(
-                text = stringResource(R.string.duel_submit_answer),
+                text = stringResource(
+                    if (answered) R.string.duel_waiting_for_opponent
+                    else R.string.duel_submit_answer
+                ),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -325,13 +373,14 @@ fun CircularTimer(
 
 @Composable
 fun RadioButtonSingleSelection(
-    radioOptions: List<String>,
+    radioOptions: List<Answer>,
     selectedOption: String,
-    onOptionSelected: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onOptionSelected: (Answer) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Column(modifier.selectableGroup()) {
-        radioOptions.forEach { text ->
+        radioOptions.forEach { answer ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -342,15 +391,16 @@ fun RadioButtonSingleSelection(
                         shape = RoundedCornerShape(18.dp)
                     )
                     .selectable(
-                        selected = (text == selectedOption),
-                        onClick = { onOptionSelected(text) },
+                        selected = (answer.id == selectedOption),
+                        onClick = { onOptionSelected(answer) },
+                        enabled = enabled,
                         role = Role.RadioButton
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RadioButton(
-                    selected = (text == selectedOption),
+                    selected = (answer.id == selectedOption),
                     onClick = null,
                     colors = RadioButtonDefaults.colors(
                         selectedColor = PrimaryBlue,
@@ -358,7 +408,7 @@ fun RadioButtonSingleSelection(
                     )
                 )
                 Text(
-                    text = text,
+                    text = answer.text,
                     style = MaterialTheme.typography.bodyLarge,
                     color = PrimaryBlue,
                     fontWeight = FontWeight.Bold,
@@ -373,5 +423,25 @@ fun RadioButtonSingleSelection(
 @Preview(showBackground = true)
 @Composable
 fun DuelScreenPreview() {
-    DuelScreen()
+    DuelScreenContent(
+        category = "Sport",
+        players = listOf(
+            Player("1", ProfileName("Spieler 1"), score = 3),
+            Player("2", ProfileName("Spieler 2"), score = 1)
+        ),
+        numberOfCurrentQuestion = 0,
+        questions = listOf(
+            Question(
+                id = "1",
+                text = "Welches Land gewann die Fußball-Weltmeisterschaft 2014?",
+                answers = listOf(
+                    Answer("1", "Deutschland", true),
+                    Answer("2", "Argentinien", false),
+                    Answer("3", "Brasilien", false),
+                    Answer("4", "Spanien", false)
+                )
+            )
+        ),
+        selectedAnswer = "1"
+    )
 }
