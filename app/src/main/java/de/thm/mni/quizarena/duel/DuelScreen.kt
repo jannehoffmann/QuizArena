@@ -68,20 +68,31 @@ fun DuelScreen(
     val numberOfCurrentQuestion by viewModel.currentQuestionIndex.collectAsState()
     val questions by viewModel.questions.collectAsState()
     val selectedAnswer by viewModel.selectedAnswer.collectAsState()
+    val finished by viewModel.finished.collectAsState()
+    val answered by viewModel.answered.collectAsState()
+    val secondsLeft by viewModel.secondsLeft.collectAsState()
+
+    // Duell vorbei -> weiter zum Ergebnis
+    LaunchedEffect(finished) {
+        if (finished) onDuelFinished()
+    }
 
     DuelScreenContent(
         modifier = modifier,
         onCloseClick = onCloseClick,
         category = category,
-        players = players,
+        // Ich selbst immer links ("Du"), der Gegner rechts
+        players = players.sortedByDescending { it.profileId == viewModel.myId },
         numberOfCurrentQuestion = numberOfCurrentQuestion,
         questions = questions,
         selectedAnswer = selectedAnswer,
+        timeLeft = secondsLeft,
+        answered = answered,
         onAnswerSelected = { answer ->
             viewModel.selectedAnswer.value = answer.id
         },
         onSubmitAnswerClick = {
-            viewModel.submitAnswer(onDuelFinished)
+            viewModel.submitAnswer()
         }
     )
 }
@@ -95,6 +106,8 @@ fun DuelScreenContent(
     numberOfCurrentQuestion: Int = 0,
     questions: List<Question> = emptyList(),
     selectedAnswer: String = "",
+    timeLeft: Int = 30,
+    answered: Boolean = false,
     onAnswerSelected: (Answer) -> Unit = {},
     onSubmitAnswerClick: () -> Unit = {}
 ) {
@@ -110,18 +123,6 @@ fun DuelScreenContent(
     val currentQuestion = questions.getOrNull(numberOfCurrentQuestion)
     val currentQuestionText = currentQuestion?.text ?: ""
     val answers = currentQuestion?.answers ?: emptyList()
-    val selectedAnswer = selectedAnswer
-
-    var totalTime by remember { mutableIntStateOf(30) }
-    var timeLeft by remember { mutableIntStateOf(12) }
-
-    // Countdown Timer wahrscheinlich ins Backend auslagern
-    LaunchedEffect(key1 = timeLeft) {
-        if (timeLeft > 0) {
-            delay(1000L.milliseconds)
-            timeLeft--
-        }
-    }
 
     ConstraintLayout(
         modifier = modifier
@@ -273,7 +274,7 @@ fun DuelScreenContent(
 
         // Kreis-Timer
         CircularTimer(
-            totalTime = totalTime,
+            totalTime = 30,
             timeLeft = timeLeft,
             modifier = Modifier.constrainAs(timer) {
                 top.linkTo(categoryText.bottom, margin = 16.dp)
@@ -303,6 +304,7 @@ fun DuelScreenContent(
             radioOptions = answers,
             selectedOption = selectedAnswer,
             onOptionSelected = onAnswerSelected,
+            enabled = !answered && timeLeft > 0,
             modifier = Modifier.constrainAs(answerSelection) {
                 top.linkTo(questionText.bottom, margin = 16.dp)
                 start.linkTo(parent.start)
@@ -314,6 +316,7 @@ fun DuelScreenContent(
         // Bestätigen-Button
         Button(
             onClick = { onSubmitAnswerClick() },
+            enabled = selectedAnswer.isNotEmpty() && !answered && timeLeft > 0,
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryBlue,
@@ -330,7 +333,10 @@ fun DuelScreenContent(
                 }
         ) {
             Text(
-                text = stringResource(R.string.duel_submit_answer),
+                text = stringResource(
+                    if (answered) R.string.duel_waiting_for_opponent
+                    else R.string.duel_submit_answer
+                ),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -370,7 +376,8 @@ fun RadioButtonSingleSelection(
     radioOptions: List<Answer>,
     selectedOption: String,
     onOptionSelected: (Answer) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Column(modifier.selectableGroup()) {
         radioOptions.forEach { answer ->
@@ -386,6 +393,7 @@ fun RadioButtonSingleSelection(
                     .selectable(
                         selected = (answer.id == selectedOption),
                         onClick = { onOptionSelected(answer) },
+                        enabled = enabled,
                         role = Role.RadioButton
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp),

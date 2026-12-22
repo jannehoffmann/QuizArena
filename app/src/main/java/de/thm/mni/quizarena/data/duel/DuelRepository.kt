@@ -40,4 +40,18 @@ object DuelRepository {
             "get_duel_questions",
             buildJsonObject { put("p_duel_id", duelId) }
         ).decodeList<Question>()
+
+    suspend fun submitAnswer(duelId: String, answerId: String) {
+        supabase.postgrest.rpc("submit_answer", buildJsonObject {
+            put("p_duel_id", duelId)
+            put("p_answer_id", answerId)
+        })
+    }
+
+    suspend fun advanceIfTimeout(duelId: String, questionIndex: Int) {
+        supabase.postgrest.rpc("advance_if_timeout", buildJsonObject {
+            put("p_duel_id", duelId)
+            put("p_question_index", questionIndex)
+        })
+    }
 }

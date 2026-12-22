@@ -65,6 +65,7 @@
     <string name="duel_title">Duell</string>
     <string name="duel_question_progress">Frage %1$d von %2$d</string>
     <string name="duel_submit_answer">Antwort bestätigen</string>
+    <string name="duel_waiting_for_opponent">Warten auf Gegner</string>
 
     <!-- Duel Result Screen -->
     <string name="duel_result_title">Duellergebnis</string>
